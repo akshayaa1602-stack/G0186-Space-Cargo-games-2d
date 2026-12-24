@@ -22,10 +22,24 @@
     restartBtn: document.getElementById('restartBtn'),
   };
 
-  // Game constants
-  const WORLD_W = canvas.width;
-  const WORLD_H = canvas.height;
+  // Logical game dimensions & responsive scaling state
+  const WORLD_W = 960;
+  const WORLD_H = 600;
   const BEST_SCORE_KEY = 'space_cargo_best_score_v1';
+
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let renderScale = 1;
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const cssWidth = Math.max(1, Math.round(rect.width));
+    const cssHeight = Math.max(1, Math.round(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+    renderScale = Math.min(cssWidth / WORLD_W, cssHeight / WORLD_H);
+  }
 
   const CONFIG = {
     shipRadius: 15,
@@ -74,14 +88,32 @@
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
 
   function createStars() {
-    stars = Array.from({ length: 120 }, () => ({
-      x: Math.random() * WORLD_W,
-      y: Math.random() * WORLD_H,
-      r: rand(0.6, 2.0),
-      alpha: rand(0.25, 0.9),
-      twinkle: rand(0.8, 2.4),
-      phase: rand(0, Math.PI * 2),
-    }));
+    stars = [];
+    // Deep far stars
+    for (let i = 0; i < 95; i += 1) {
+      stars.push({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * WORLD_H,
+        r: rand(0.5, 1.3),
+        alpha: rand(0.2, 0.55),
+        twinkle: rand(0.6, 1.6),
+        phase: rand(0, Math.PI * 2),
+        color: '#cbd5e1',
+      });
+    }
+    // Mid bright stars with slight tint
+    const tints = ['#e2e8f0', '#bae6fd', '#fde68a', '#99f6e4'];
+    for (let i = 0; i < 55; i += 1) {
+      stars.push({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * WORLD_H,
+        r: rand(1.1, 2.2),
+        alpha: rand(0.45, 0.95),
+        twinkle: rand(1.2, 2.8),
+        phase: rand(0, Math.PI * 2),
+        color: tints[i % tints.length],
+      });
+    }
   }
 
   function createShip() {
@@ -523,44 +555,72 @@
 
   // Rendering
   function drawBackground() {
-    ctx.fillStyle = '#040711';
+    // Deep space base gradient
+    const base = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    base.addColorStop(0, '#050a18');
+    base.addColorStop(0.5, '#040711');
+    base.addColorStop(1, '#070b1a');
+    ctx.fillStyle = base;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Subtle nebula glow
+    // Nebula cloud 1 (cyan/blue)
     const grad = ctx.createRadialGradient(
-      WORLD_W * 0.25,
-      WORLD_H * 0.3,
+      WORLD_W * 0.22,
+      WORLD_H * 0.28,
       20,
-      WORLD_W * 0.25,
-      WORLD_H * 0.3,
-      360
+      WORLD_W * 0.22,
+      WORLD_H * 0.28,
+      390
     );
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0.13)');
+    grad.addColorStop(0.55, 'rgba(30, 64, 175, 0.05)');
     grad.addColorStop(1, 'rgba(4, 7, 17, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
+    // Nebula cloud 2 (teal)
     const grad2 = ctx.createRadialGradient(
-      WORLD_W * 0.78,
+      WORLD_W * 0.8,
       WORLD_H * 0.72,
       20,
-      WORLD_W * 0.78,
+      WORLD_W * 0.8,
       WORLD_H * 0.72,
-      320
+      340
     );
-    grad2.addColorStop(0, 'rgba(45, 212, 191, 0.08)');
+    grad2.addColorStop(0, 'rgba(45, 212, 191, 0.11)');
+    grad2.addColorStop(0.6, 'rgba(13, 148, 136, 0.04)');
     grad2.addColorStop(1, 'rgba(4, 7, 17, 0)');
     ctx.fillStyle = grad2;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Twinkling stars
+    // Subtle distant planet silhouette in the upper-right corner
+    const px = WORLD_W * 0.84;
+    const py = WORLD_H * 0.22;
+    const pr = 64;
+    const planetGlow = ctx.createRadialGradient(px - 18, py - 18, 10, px, py, pr + 26);
+    planetGlow.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+    planetGlow.addColorStop(0.65, 'rgba(15, 23, 42, 0.92)');
+    planetGlow.addColorStop(1, 'rgba(4, 7, 17, 0)');
+    ctx.fillStyle = planetGlow;
+    ctx.beginPath();
+    ctx.arc(px, py, pr + 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0b1429';
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twinkling layered starfield
     for (const s of stars) {
       const a = s.alpha * (0.65 + 0.35 * Math.sin(elapsedTime * s.twinkle + s.phase));
-      ctx.fillStyle = `rgba(226, 232, 240, ${a.toFixed(3)})`;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = s.color;
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawStation() {
@@ -735,6 +795,9 @@
 
   function render() {
     ctx.save();
+    // Apply DPR and responsive logical coordinate scaling
+    ctx.setTransform(dpr * renderScale, 0, 0, dpr * renderScale, 0, 0);
+
     if (shakeTime > 0) {
       const sx = rand(-shakeIntensity, shakeIntensity);
       const sy = rand(-shakeIntensity, shakeIntensity);
@@ -783,7 +846,10 @@
   ui.resumeBtn.addEventListener('click', togglePause);
   ui.restartBtn.addEventListener('click', startGame);
 
-  // Initialize background scene & start loop
+  window.addEventListener('resize', resizeCanvas);
+
+  // Initialize responsive canvas, background scene & start loop
+  resizeCanvas();
   createStars();
   resetGame();
   requestAnimationFrame(loop);
