@@ -87,6 +87,11 @@
   const rand = (min, max) => Math.random() * (max - min) + min;
   const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
   const dist = (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay);
+  function lerpAngle(current, target, t) {
+    let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return current + diff * t;
+  }
 
   function createStars() {
     stars = [];
@@ -372,25 +377,29 @@
       const accel = ship.boosting ? CONFIG.shipBoostAccel : CONFIG.shipAccel;
       ship.vx += ix * accel * dt;
       ship.vy += iy * accel * dt;
-      ship.angle = Math.atan2(iy, ix);
+      const targetAngle = Math.atan2(iy, ix);
+      ship.angle = lerpAngle(ship.angle, targetAngle, Math.min(1, dt * 11));
 
       if (ship.boosting) {
         ship.boost = Math.max(0, ship.boost - 38 * dt);
       }
 
-      // Thruster exhaust particles
-      if (Math.random() < (ship.boosting ? 0.9 : 0.45)) {
-        const backX = ship.x - Math.cos(ship.angle) * (CONFIG.shipRadius + 2);
-        const backY = ship.y - Math.sin(ship.angle) * (CONFIG.shipRadius + 2);
+      // Dual thruster exhaust particles
+      if (Math.random() < (ship.boosting ? 0.95 : 0.55)) {
+        const cos = Math.cos(ship.angle);
+        const sin = Math.sin(ship.angle);
+        const sideOffset = (Math.random() < 0.5 ? -1 : 1) * 7.5;
+        const backX = ship.x - cos * (CONFIG.shipRadius + 3) - sin * sideOffset;
+        const backY = ship.y - sin * (CONFIG.shipRadius + 3) + cos * sideOffset;
         addParticles(
           backX,
           backY,
           1,
           ship.boosting ? '#38bdf8' : '#f59e0b',
-          40,
-          110,
-          0.18,
-          0.35
+          45,
+          ship.boosting ? 150 : 105,
+          0.16,
+          0.34
         );
       }
     }
@@ -849,35 +858,92 @@
     ctx.translate(ship.x, ship.y);
     ctx.rotate(ship.angle);
 
-    // Thruster flame
-    if (ship.thrusting) {
-      const flameLen = ship.boosting ? rand(18, 28) : rand(10, 16);
-      ctx.fillStyle = ship.boosting ? '#38bdf8' : '#f59e0b';
+    // Subtle boost aura
+    if (ship.boosting) {
+      const aura = ctx.createRadialGradient(-4, 0, 4, -4, 0, 32);
+      aura.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+      aura.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.moveTo(-12, -5);
-      ctx.lineTo(-12 - flameLen, 0);
-      ctx.lineTo(-12, 5);
-      ctx.closePath();
+      ctx.arc(-4, 0, 32, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Ship hull
-    ctx.fillStyle = '#e2e8f0';
-    ctx.strokeStyle = '#2dd4bf';
-    ctx.lineWidth = 2;
+    // Dual thruster plumes
+    const flameOffsets = [-7.5, 7.5];
+    for (const fy of flameOffsets) {
+      const baseLen = ship.thrusting ? (ship.boosting ? rand(18, 28) : rand(10, 16)) : rand(3, 6);
+      const outerColor = ship.boosting ? '#38bdf8' : ship.thrusting ? '#f59e0b' : 'rgba(56, 189, 248, 0.55)';
+      ctx.fillStyle = outerColor;
+      ctx.beginPath();
+      ctx.moveTo(-13, fy - 3.5);
+      ctx.lineTo(-13 - baseLen, fy);
+      ctx.lineTo(-13, fy + 3.5);
+      ctx.closePath();
+      ctx.fill();
+
+      if (ship.thrusting) {
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(-13, fy - 1.8);
+        ctx.lineTo(-13 - baseLen * 0.52, fy);
+        ctx.lineTo(-13, fy + 1.8);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Side cargo nacelles / engine pods
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-14, -12, 16, 6);
+    ctx.strokeRect(-14, -12, 16, 6);
+    ctx.fillRect(-14, 6, 16, 6);
+    ctx.strokeRect(-14, 6, 16, 6);
+
+    // Wingtip nav lights
+    const navBlink = Math.sin(elapsedTime * 7) > 0 ? 1 : 0.4;
+    ctx.fillStyle = `rgba(251, 113, 133, ${navBlink})`;
     ctx.beginPath();
-    ctx.moveTo(18, 0);
-    ctx.lineTo(-12, -12);
-    ctx.lineTo(-8, 0);
-    ctx.lineTo(-12, 12);
+    ctx.arc(-2, -12.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(45, 212, 191, ${navBlink})`;
+    ctx.beginPath();
+    ctx.arc(-2, 12.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main cargo tug hull
+    const hullGrad = ctx.createLinearGradient(18, -8, -12, 8);
+    hullGrad.addColorStop(0, '#f8fafc');
+    hullGrad.addColorStop(0.5, '#cbd5e1');
+    hullGrad.addColorStop(1, '#64748b');
+    ctx.fillStyle = hullGrad;
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(10, -7.5);
+    ctx.lineTo(-10, -9);
+    ctx.lineTo(-13, 0);
+    ctx.lineTo(-10, 9);
+    ctx.lineTo(10, 7.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Cockpit window
+    // Center accent stripe
     ctx.fillStyle = '#0ea5e9';
+    ctx.fillRect(-9, -1.6, 15, 3.2);
+
+    // Cockpit canopy with highlight
+    ctx.fillStyle = '#0284c7';
     ctx.beginPath();
-    ctx.arc(4, 0, 4.2, 0, Math.PI * 2);
+    ctx.ellipse(5, 0, 5.2, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+    ctx.beginPath();
+    ctx.ellipse(6.2, -1.1, 2.2, 1.1, -0.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
