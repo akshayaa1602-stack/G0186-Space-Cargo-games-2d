@@ -74,6 +74,7 @@
 
   // Entities
   let stars = [];
+  let bgAsteroids = [];
   let ship = null;
   let station = null;
   let crates = [];
@@ -113,6 +114,44 @@
         phase: rand(0, Math.PI * 2),
         color: tints[i % tints.length],
       });
+    }
+  }
+
+  function createBgAsteroids() {
+    bgAsteroids = Array.from({ length: 18 }, () => {
+      const r = rand(6, 18);
+      const sides = Math.floor(rand(6, 9));
+      const vertices = [];
+      for (let i = 0; i < sides; i += 1) {
+        const a = (i / sides) * Math.PI * 2;
+        const offset = rand(0.75, 1.12);
+        vertices.push({
+          x: Math.cos(a) * r * offset,
+          y: Math.sin(a) * r * offset,
+        });
+      }
+      return {
+        x: rand(0, WORLD_W),
+        y: rand(0, WORLD_H),
+        vx: rand(6, 18) * (Math.random() < 0.5 ? -1 : 1),
+        vy: rand(-6, 6),
+        angle: rand(0, Math.PI * 2),
+        spin: rand(-0.25, 0.25),
+        alpha: rand(0.14, 0.30),
+        vertices,
+      };
+    });
+  }
+
+  function updateBgAsteroids(dt) {
+    for (const a of bgAsteroids) {
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.angle += a.spin * dt;
+      if (a.x < -30) a.x = WORLD_W + 30;
+      if (a.x > WORLD_W + 30) a.x = -30;
+      if (a.y < -30) a.y = WORLD_H + 30;
+      if (a.y > WORLD_H + 30) a.y = -30;
     }
   }
 
@@ -541,6 +580,7 @@
 
   function update(dt) {
     elapsedTime += dt;
+    updateBgAsteroids(dt);
     if (state !== 'playing') {
       updateEffects(dt);
       return;
@@ -556,60 +596,56 @@
   // Rendering
   function drawBackground() {
     // Deep space base gradient
-    const base = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+    const base = ctx.createLinearGradient(0, 0, WORLD_W * 0.3, WORLD_H);
     base.addColorStop(0, '#050a18');
     base.addColorStop(0.5, '#040711');
-    base.addColorStop(1, '#070b1a');
+    base.addColorStop(1, '#080b1f');
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Nebula cloud 1 (cyan/blue)
-    const grad = ctx.createRadialGradient(
-      WORLD_W * 0.22,
-      WORLD_H * 0.28,
+    // Nebula cloud 1 (cyan / deep blue)
+    const neb1 = ctx.createRadialGradient(
+      WORLD_W * 0.2,
+      WORLD_H * 0.26,
       20,
-      WORLD_W * 0.22,
-      WORLD_H * 0.28,
-      390
+      WORLD_W * 0.2,
+      WORLD_H * 0.26,
+      400
     );
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.13)');
-    grad.addColorStop(0.55, 'rgba(30, 64, 175, 0.05)');
-    grad.addColorStop(1, 'rgba(4, 7, 17, 0)');
-    ctx.fillStyle = grad;
+    neb1.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+    neb1.addColorStop(0.5, 'rgba(30, 64, 175, 0.07)');
+    neb1.addColorStop(1, 'rgba(4, 7, 17, 0)');
+    ctx.fillStyle = neb1;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Nebula cloud 2 (teal)
-    const grad2 = ctx.createRadialGradient(
-      WORLD_W * 0.8,
+    // Nebula cloud 2 (teal / emerald)
+    const neb2 = ctx.createRadialGradient(
+      WORLD_W * 0.78,
       WORLD_H * 0.72,
       20,
-      WORLD_W * 0.8,
+      WORLD_W * 0.78,
       WORLD_H * 0.72,
-      340
+      360
     );
-    grad2.addColorStop(0, 'rgba(45, 212, 191, 0.11)');
-    grad2.addColorStop(0.6, 'rgba(13, 148, 136, 0.04)');
-    grad2.addColorStop(1, 'rgba(4, 7, 17, 0)');
-    ctx.fillStyle = grad2;
+    neb2.addColorStop(0, 'rgba(45, 212, 191, 0.13)');
+    neb2.addColorStop(0.55, 'rgba(13, 148, 136, 0.05)');
+    neb2.addColorStop(1, 'rgba(4, 7, 17, 0)');
+    ctx.fillStyle = neb2;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-    // Subtle distant planet silhouette in the upper-right corner
-    const px = WORLD_W * 0.84;
-    const py = WORLD_H * 0.22;
-    const pr = 64;
-    const planetGlow = ctx.createRadialGradient(px - 18, py - 18, 10, px, py, pr + 26);
-    planetGlow.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-    planetGlow.addColorStop(0.65, 'rgba(15, 23, 42, 0.92)');
-    planetGlow.addColorStop(1, 'rgba(4, 7, 17, 0)');
-    ctx.fillStyle = planetGlow;
-    ctx.beginPath();
-    ctx.arc(px, py, pr + 26, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#0b1429';
-    ctx.beginPath();
-    ctx.arc(px, py, pr, 0, Math.PI * 2);
-    ctx.fill();
+    // Nebula cloud 3 (subtle violet haze across center)
+    const neb3 = ctx.createRadialGradient(
+      WORLD_W * 0.52,
+      WORLD_H * 0.44,
+      10,
+      WORLD_W * 0.52,
+      WORLD_H * 0.44,
+      300
+    );
+    neb3.addColorStop(0, 'rgba(139, 92, 246, 0.10)');
+    neb3.addColorStop(1, 'rgba(4, 7, 17, 0)');
+    ctx.fillStyle = neb3;
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
     // Twinkling layered starfield
     for (const s of stars) {
@@ -619,6 +655,83 @@
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Distant ringed gas giant (upper-right)
+    const px = WORLD_W * 0.84;
+    const py = WORLD_H * 0.22;
+    const pr = 58;
+
+    const planetGlow = ctx.createRadialGradient(px - 18, py - 18, 10, px, py, pr + 32);
+    planetGlow.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+    planetGlow.addColorStop(0.65, 'rgba(15, 23, 42, 0.88)');
+    planetGlow.addColorStop(1, 'rgba(4, 7, 17, 0)');
+    ctx.fillStyle = planetGlow;
+    ctx.beginPath();
+    ctx.arc(px, py, pr + 32, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Planet body with subtle atmospheric gradient
+    const pBody = ctx.createRadialGradient(px - 22, py - 20, 8, px, py, pr);
+    pBody.addColorStop(0, '#1e3a5f');
+    pBody.addColorStop(0.55, '#0f1c33');
+    pBody.addColorStop(1, '#060c18');
+    ctx.fillStyle = pBody;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tilted planetary ring
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-0.32);
+    ctx.strokeStyle = 'rgba(148, 197, 255, 0.24)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pr + 30, 14, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.16)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pr + 42, 19, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Secondary distant rocky moon (lower-left)
+    const mx = WORLD_W * 0.13;
+    const my = WORLD_H * 0.8;
+    const mr = 28;
+    const mBody = ctx.createRadialGradient(mx - 8, my - 8, 4, mx, my, mr);
+    mBody.addColorStop(0, '#78350f');
+    mBody.addColorStop(0.6, '#2b1b12');
+    mBody.addColorStop(1, '#090707');
+    ctx.fillStyle = mBody;
+    ctx.globalAlpha = 0.72;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Distant background asteroid field (subtle & non-colliding)
+    for (const a of bgAsteroids) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.angle);
+      ctx.globalAlpha = a.alpha;
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      a.vertices.forEach((v, idx) => {
+        if (idx === 0) ctx.moveTo(v.x, v.y);
+        else ctx.lineTo(v.x, v.y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
@@ -851,6 +964,7 @@
   // Initialize responsive canvas, background scene & start loop
   resizeCanvas();
   createStars();
+  createBgAsteroids();
   resetGame();
   requestAnimationFrame(loop);
 })();
