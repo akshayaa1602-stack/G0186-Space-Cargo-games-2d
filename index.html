@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Cargo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar" aria-label="Game status">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span id="scoreValue" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">DELIVERED</span>
+          <span id="deliveredValue" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">WAVE</span>
+          <span id="waveValue" class="hud-value">1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-meters">
+        <div class="meter-item">
+          <span class="hud-label">HULL</span>
+          <div class="meter-track">
+            <div id="hullBar" class="meter-fill meter-hull" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="meter-item">
+          <span class="hud-label">BOOST</span>
+          <div class="meter-track">
+            <div id="boostBar" class="meter-fill meter-boost" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+      <div id="startOverlay" class="overlay">
+        <div class="panel">
+          <p class="eyebrow">ORBITAL LOGISTICS</p>
+          <h1>SPACE CARGO</h1>
+          <p class="subtitle">
+            Latch onto drifting cargo crates and haul them to the glowing docking bay while dodging asteroids.
+          </p>
+          <ul class="controls-list">
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Thrust</li>
+            <li><kbd>Space</kbd> Boost</li>
+            <li><kbd>P</kbd> Pause</li>
+          </ul>
+          <button id="startBtn" class="btn-primary" type="button">Launch Tug</button>
+        </div>
+      </div>
+
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="panel">
+          <p class="eyebrow">SYSTEM HOLD</p>
+          <h2>PAUSED</h2>
+          <p class="subtitle">Press <kbd>P</kbd> or click below to resume your run.</p>
+          <button id="resumeBtn" class="btn-primary" type="button">Resume</button>
+        </div>
+      </div>
+
+      <div id="gameOverOverlay" class="overlay hidden">
+        <div class="panel">
+          <p class="eyebrow">HULL BREACHED</p>
+          <h2>MISSION OVER</h2>
+          <div class="stats-grid">
+            <div>
+              <span class="hud-label">FINAL SCORE</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div>
+              <span class="hud-label">DELIVERED</span>
+              <strong id="finalDelivered">0</strong>
+            </div>
+            <div>
+              <span class="hud-label">BEST SCORE</span>
+              <strong id="bestScore">0</strong>
+            </div>
+          </div>
+          <button id="restartBtn" class="btn-primary" type="button">Fly Again</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="hint-bar">
+      <span>Auto-tether engages near cargo crates</span>
+      <span class="dot">•</span>
+      <span>Deliver inside the cyan station ring</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
